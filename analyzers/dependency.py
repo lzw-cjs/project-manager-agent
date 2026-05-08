@@ -21,6 +21,7 @@ class DependencyAnalyzer:
         self.ignore_patterns = ignore_patterns or [
             "__pycache__", ".git", ".venv", "venv",
             "node_modules", ".idea", ".vscode",
+            ".next", "dist", "build", "coverage",
         ]
 
     def analyze_project(self, project_path: Path) -> DependencyGraph:
@@ -61,11 +62,12 @@ class DependencyAnalyzer:
         return graph
 
     def _iter_python_files(self, project_path: Path):
-        """迭代所有 Python 文件"""
+        """迭代所有代码文件"""
+        code_extensions = {".py", ".ts", ".tsx", ".js", ".jsx"}
         for root, dirs, files in os.walk(project_path):
             dirs[:] = [d for d in dirs if d not in self.ignore_patterns]
             for file in files:
-                if file.endswith(".py"):
+                if Path(file).suffix in code_extensions:
                     yield Path(root) / file
 
     def _path_to_module(self, rel_path: Path) -> str:
@@ -79,6 +81,15 @@ class DependencyAnalyzer:
 
     def _extract_imports(self, file_path: Path, project_path: Path) -> List[Tuple[str, List[str]]]:
         """提取文件中的 import 信息"""
+        suffix = file_path.suffix
+        if suffix == ".py":
+            return self._extract_python_imports(file_path, project_path)
+        elif suffix in (".ts", ".tsx", ".js", ".jsx"):
+            return self._extract_js_ts_imports(file_path, project_path)
+        return []
+
+    def _extract_python_imports(self, file_path: Path, project_path: Path) -> List[Tuple[str, List[str]]]:
+        """提取 Python 文件中的 import 信息"""
         try:
             content = file_path.read_text(encoding="utf-8", errors="ignore")
             tree = ast.parse(content, filename=str(file_path))
@@ -91,20 +102,16 @@ class DependencyAnalyzer:
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 for alias in node.names:
-                    # 检查是否是项目内部模块
                     if alias.name.startswith(project_name + ".") or alias.name == project_name:
                         imports.append((alias.name, [alias.name]))
 
             elif isinstance(node, ast.ImportFrom):
                 if node.module:
-                    # 处理相对导入
                     if node.level > 0:
-                        # 相对导入，转换为绝对模块名
                         current_module = self._path_to_module(
                             file_path.relative_to(project_path)
                         )
                         parts = current_module.split(".")
-                        # 根据 level 回退
                         base_parts = parts[:-(node.level)] if node.level <= len(parts) else []
                         if node.module:
                             target = ".".join(base_parts + [node.module])
@@ -114,9 +121,45 @@ class DependencyAnalyzer:
                         imports.append((target, names))
 
                     elif node.module.startswith(project_name + ".") or node.module == project_name:
-                        # 绝对导入项目内部模块
                         names = [alias.name for alias in node.names]
                         imports.append((node.module, names))
+
+        return imports
+
+    def _extract_js_ts_imports(self, file_path: Path, project_path: Path) -> List[Tuple[str, List[str]]]:
+        """提取 JS/TS 文件中的 import 信息"""
+        import re
+
+        try:
+            content = file_path.read_text(encoding="utf-8", errors="ignore")
+        except (UnicodeDecodeError, OSError):
+            return []
+
+        imports = []
+        project_root_name = project_path.name
+
+        # 匹配 import ... from '...'
+        import_pattern = r"""(?:import|require)\s*(?:\{[^}]*\}|\*\s+as\s+\w+|\w+)?\s*(?:from\s+)?['"]([^'"]+)['"]"""
+
+        for match in re.finditer(import_pattern, content):
+            module_path = match.group(1)
+
+            # 只处理相对导入（项目内部）
+            if module_path.startswith('./') or module_path.startswith('../'):
+                # 转换为模块名
+                current_dir = file_path.parent
+                resolved = (current_dir / module_path).resolve()
+                try:
+                    rel_path = resolved.relative_to(project_path)
+                    module_name = str(rel_path).replace('\\', '/').replace('/', '.')
+                    # 移除文件扩展名
+                    for ext in ['.ts', '.tsx', '.js', '.jsx']:
+                        module_name = module_name.replace(ext, '')
+                    # 移除 /index
+                    module_name = module_name.replace('.index', '')
+                    imports.append((module_name, [module_name]))
+                except ValueError:
+                    pass
 
         return imports
 

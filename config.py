@@ -25,6 +25,7 @@ ANALYSIS_CONFIG = {
     "ignore_patterns": [               # 忽略的文件/目录模式
         "__pycache__", ".git", ".venv", "venv",
         "node_modules", ".idea", ".vscode",
+        ".next", "dist", "build", "coverage",
         "*.pyc", "*.pyo", "*.egg-info",
     ],
     "code_extensions": [".py", ".js", ".ts", ".java", ".go", ".rs"],

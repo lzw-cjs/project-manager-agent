@@ -80,7 +80,8 @@ class ChangeManagerAgent:
             {"role": "user", "content": prompt},
         ]
 
-        response = self.llm.chat(messages)
+        response = self.llm.invoke(messages)
+        response_text = response.content if hasattr(response, "content") else str(response)
 
         try:
             json_match = re.search(r'\{[\s\S]*\}', response)
@@ -180,11 +181,12 @@ class ChangeManagerAgent:
             {"role": "user", "content": prompt},
         ]
 
-        response = self.llm.chat(messages)
+        response = self.llm.invoke(messages)
+        response_text = response.content if hasattr(response, "content") else str(response)
 
         insights = []
         try:
-            json_match = self._extract_json(response)
+            json_match = self._extract_json(response_text)
             if json_match:
                 for item in json_match:
                     insights.append(Insight(
@@ -199,7 +201,7 @@ class ChangeManagerAgent:
             insights.append(Insight(
                 category="change",
                 title="变更分析结果",
-                description=response[:500],
+                description=response_text[:500],
                 severity=Severity.INFO,
             ))
 
@@ -229,11 +231,12 @@ class ChangeManagerAgent:
             {"role": "user", "content": prompt},
         ]
 
-        response = self.llm.chat(messages)
+        response = self.llm.invoke(messages)
+        response_text = response.content if hasattr(response, "content") else str(response)
 
         recommendations = []
         try:
-            json_match = self._extract_json(response)
+            json_match = self._extract_json(response_text)
             if json_match:
                 for item in json_match:
                     recommendations.append(Recommendation(

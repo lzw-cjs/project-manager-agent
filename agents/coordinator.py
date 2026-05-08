@@ -85,7 +85,8 @@ class CoordinatorAgent:
             {"role": "user", "content": prompt},
         ]
 
-        response = self.llm.chat(messages)
+        response = self.llm.invoke(messages)
+        response_text = response.content if hasattr(response, "content") else str(response)
 
         # 解析 JSON
         try:
@@ -170,4 +171,4 @@ class CoordinatorAgent:
             {"role": "user", "content": prompt},
         ]
 
-        return self.llm.chat(messages)
+        return self.llm.invoke(messages)

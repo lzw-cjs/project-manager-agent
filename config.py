@@ -93,6 +93,6 @@ AGENT_PROMPTS = {
 RAG_QUERY_TEMPLATES = {
     "code_smell": "如何重构{problem}？有哪些最佳实践？",
     "arch_pattern": "解决{problem}的架构模式有哪些？",
-    "stability": "提高{component}稳定性的最佳实践？",
-    "change_strategy": "如何安全地变更{component}？有哪些回滚策略？",
+    "stability": "提高{problem}稳定性的最佳实践？",
+    "change_strategy": "如何安全地变更{problem}？有哪些回滚策略？",
 }

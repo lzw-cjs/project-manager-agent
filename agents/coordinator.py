@@ -91,7 +91,7 @@ class CoordinatorAgent:
         # 解析 JSON
         try:
             # 提取 JSON
-            json_match = re.search(r'\{[\s\S]*\}', response)
+            json_match = re.search(r'\{[\s\S]*\}', response_text)
             if json_match:
                 plan_data = json.loads(json_match.group())
                 return ExecutionPlan(
@@ -171,4 +171,5 @@ class CoordinatorAgent:
             {"role": "user", "content": prompt},
         ]
 
-        return self.llm.invoke(messages)
+        response = self.llm.invoke(messages)
+        return response.content if hasattr(response, "content") else str(response)

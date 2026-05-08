@@ -1,0 +1,14 @@
+# 核心依赖
+hello-agents>=0.1.0
+python-dotenv>=1.0.0
+openai>=1.0.0
+
+# 分析引擎
+networkx>=3.0
+radon>=6.0.0
+
+# 数据处理
+pydantic>=2.0.0
+
+# 可选：更好的性能
+numpy>=1.24.0

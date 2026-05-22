@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Project Command Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <!-- ═══ 扫描线背景 ═══ -->
+  <div class="scanline"></div>
+  <div class="grid-bg"></div>
+
+  <!-- ═══ 顶栏 ═══ -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="logo">
+        <span class="logo-icon">&#9670;</span>
+        <span class="logo-text">PROJECT<span class="logo-accent">CMD</span></span>
+      </div>
+      <div class="topbar-divider"></div>
+      <span class="topbar-label">COMMAND CENTER</span>
+    </div>
+    <div class="topbar-center">
+      <div class="scan-box">
+        <input type="text" id="scanInput" placeholder="输入项目路径，按 Enter 扫描..." spellcheck="false">
+        <button id="scanBtn" title="扫描">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="status-indicator" id="statusDot"></div>
+      <span class="status-label" id="statusLabel">未连接</span>
+    </div>
+  </header>
+
+  <!-- ═══ 主体 ═══ -->
+  <main class="dashboard">
+
+    <!-- ── 概览卡片行 ── -->
+    <section class="cards-row" id="overviewCards">
+      <div class="metric-card" data-delay="0">
+        <div class="metric-icon cyan">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+        </div>
+        <div class="metric-body">
+          <span class="metric-value" id="mFiles">--</span>
+          <span class="metric-label">文件数</span>
+        </div>
+      </div>
+      <div class="metric-card" data-delay="1">
+        <div class="metric-icon green">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path d="M12 12V3"/><path d="M9.5 15a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path d="M3 9V0"/><path d="M.5 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/></svg>
+        </div>
+        <div class="metric-body">
+          <span class="metric-value" id="mLines">--</span>
+          <span class="metric-label">代码行数</span>
+        </div>
+      </div>
+      <div class="metric-card" data-delay="2">
+        <div class="metric-icon amber">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        </div>
+        <div class="metric-body">
+          <span class="metric-value" id="mFuncs">--</span>
+          <span class="metric-label">函数数</span>
+        </div>
+      </div>
+      <div class="metric-card" data-delay="3">
+        <div class="metric-icon red">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </div>
+        <div class="metric-body">
+          <span class="metric-value" id="mIssues">--</span>
+          <span class="metric-label">问题数</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── 主网格 ── -->
+    <section class="main-grid">
+
+      <!-- 左列：图表 -->
+      <div class="grid-col-left">
+        <div class="panel" data-delay="4">
+          <div class="panel-header">
+            <span class="panel-tag cyan">STABILITY</span>
+            <h3>稳定性评分</h3>
+          </div>
+          <div class="panel-body chart-container">
+            <canvas id="stabilityChart"></canvas>
+          </div>
+        </div>
+
+        <div class="panel" data-delay="5">
+          <div class="panel-header">
+            <span class="panel-tag green">COMPLEXITY</span>
+            <h3>复杂度分布</h3>
+          </div>
+          <div class="panel-body chart-container">
+            <canvas id="complexityChart"></canvas>
+          </div>
+        </div>
+
+        <div class="panel" data-delay="6">
+          <div class="panel-header">
+            <span class="panel-tag amber">LANGUAGES</span>
+            <h3>语言分布</h3>
+          </div>
+          <div class="panel-body chart-container">
+            <canvas id="langChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右列：详情 -->
+      <div class="grid-col-right">
+        <div class="panel" data-delay="4">
+          <div class="panel-header">
+            <span class="panel-tag cyan">ARCHITECTURE</span>
+            <h3>架构健康度</h3>
+          </div>
+          <div class="panel-body">
+            <div class="arch-meters">
+              <div class="meter-item">
+                <div class="meter-label">耦合度</div>
+                <div class="meter-bar"><div class="meter-fill" id="couplingBar"></div></div>
+                <div class="meter-value" id="couplingVal">--</div>
+              </div>
+              <div class="meter-item">
+                <div class="meter-label">内聚度</div>
+                <div class="meter-bar"><div class="meter-fill" id="cohesionBar"></div></div>
+                <div class="meter-value" id="cohesionVal">--</div>
+              </div>
+              <div class="meter-item">
+                <div class="meter-label">技术债</div>
+                <div class="meter-bar"><div class="meter-fill" id="debtBar"></div></div>
+                <div class="meter-value" id="debtVal">--</div>
+              </div>
+            </div>
+            <div class="anti-patterns" id="antiPatterns"></div>
+          </div>
+        </div>
+
+        <div class="panel" data-delay="5">
+          <div class="panel-header">
+            <span class="panel-tag red">HOTSPOTS</span>
+            <h3>代码热点</h3>
+          </div>
+          <div class="panel-body">
+            <div class="hotspot-list" id="hotspotList">
+              <div class="empty-state">扫描项目后显示热点文件</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" data-delay="6">
+          <div class="panel-header">
+            <span class="panel-tag green">ISSUES</span>
+            <h3>问题列表</h3>
+          </div>
+          <div class="panel-body">
+            <div class="issue-list" id="issueList">
+              <div class="empty-state">扫描项目后显示问题</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Agent 操作栏 ── -->
+    <section class="agent-bar" data-delay="7">
+      <button class="agent-btn" id="btnAnalyze" title="全面分析">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        全面分析
+      </button>
+      <button class="agent-btn" id="btnCode" title="代码分析">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        代码质量
+      </button>
+      <button class="agent-btn" id="btnArch" title="架构分析">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        架构评估
+      </button>
+      <button class="agent-btn" id="btnStability" title="稳定性">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        稳定性
+      </button>
+      <div class="agent-divider"></div>
+      <div class="change-input">
+        <input type="text" id="changeInput" placeholder="输入变更描述..." spellcheck="false">
+        <button class="agent-btn accent" id="btnChange" title="变更分析">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+          变更分析
+        </button>
+      </div>
+      <button class="agent-btn" id="btnReport" title="生成报告">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        生成报告
+      </button>
+    </section>
+
+    <!-- ── AI 输出面板 ── -->
+    <section class="ai-panel" data-delay="8">
+      <div class="ai-panel-header">
+        <div class="ai-panel-title">
+          <span class="ai-dot"></span>
+          AI 分析输出
+        </div>
+        <button class="ai-clear" id="btnClear" title="清空">清空</button>
+      </div>
+      <div class="ai-output" id="aiOutput">
+        <div class="ai-welcome">
+          <p>欢迎使用 <strong>Project Command Center</strong></p>
+          <p>在顶部输入项目路径开始扫描，或使用下方按钮触发 AI 分析。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ═══ 加载动画 ═══ -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-spinner"></div>
+    <span class="loading-text" id="loadingText">正在分析...</span>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

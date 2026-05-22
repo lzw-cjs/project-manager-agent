@@ -2,7 +2,27 @@
 
 本文件记录项目的重要变更。格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/)。
 
-## [Unreleased]
+## [0.3.0] - 2026-05-23
+
+### Added
+
+- 测试代码（54 个测试用例，核心模块覆盖率 85%+）
+  - `tests/test_models.py`：数据模型测试
+  - `tests/test_blackboard.py`：Blackboard 共享状态测试
+  - `tests/test_analyzers.py`：代码质量、依赖、架构、稳定性分析器测试
+  - `tests/test_project_scanner.py`：项目扫描器测试
+  - `tests/test_report_service.py`：报告生成服务测试
+  - `tests/test_utils.py`：LLM 调用包装和持久化测试
+- Gradio Web Demo（`demo/app.py`）
+  - 项目扫描、代码热点、分析报告三个 Tab
+  - 支持在线输入项目路径进行分析
+- 量化指标收集器（`metrics_collector.py`）
+  - `MetricsCollector`：收集分析性能和质量指标
+  - 支持分析时长、文件吞吐量、问题检出率统计
+- GitHub Actions CI/CD（`.github/workflows/ci.yml`）
+  - 多 Python 版本测试矩阵（3.10/3.11/3.12）
+  - 覆盖率报告上传 Codecov
+  - ruff 代码质量检查
 
 ## [0.2.0] - 2026-05-23
 

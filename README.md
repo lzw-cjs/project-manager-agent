@@ -97,6 +97,14 @@ python web_server.py
 # 浏览器访问 http://localhost:5000
 ```
 
+#### 方式四：Gradio Demo
+
+```bash
+pip install gradio
+python demo/app.py
+# 浏览器访问 http://localhost:7860
+```
+
 ## MCP 配置指南
 
 ### Claude Code / Claude Desktop
@@ -240,6 +248,20 @@ project-manager-agent/
 │   ├── best_practices/
 │   └── refactoring_guides/
 │
+├── tests/                  # 测试代码（54 个用例）
+│   ├── conftest.py         # 公共 fixtures
+│   ├── test_models.py      # 数据模型测试
+│   ├── test_blackboard.py  # Blackboard 测试
+│   ├── test_analyzers.py   # 分析器测试
+│   ├── test_project_scanner.py
+│   ├── test_report_service.py
+│   └── test_utils.py       # 工具函数测试
+│
+├── demo/                   # Gradio Demo
+│   └── app.py              # Web 界面
+│
+├── metrics_collector.py    # 量化指标收集
+│
 └── test_projects/          # 测试项目
 ```
 
@@ -312,6 +334,21 @@ Coordinator (汇总)
 1. [警告] auth 和 users 模块存在循环依赖
    - 建议：引入接口抽象，使用依赖注入
 ```
+
+## 测试
+
+```bash
+# 安装测试依赖
+pip install pytest pytest-cov
+
+# 运行测试
+pytest tests/ -v
+
+# 运行测试并生成覆盖率报告
+pytest tests/ --cov=. --cov-report=term-missing
+```
+
+当前测试覆盖：54 个用例，核心模块覆盖率 85%+（models 100%、state 100%、analyzers 85%+、utils 88%）。
 
 ## 扩展指南
 

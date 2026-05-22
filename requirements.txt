@@ -3,6 +3,13 @@ hello-agents>=0.1.0
 python-dotenv>=1.0.0
 openai>=1.0.0
 
+# MCP Server
+fastmcp>=2.0.0
+
+# Web 前端
+flask>=3.0.0
+flask-cors>=4.0.0
+
 # 分析引擎
 networkx>=3.0
 radon>=6.0.0

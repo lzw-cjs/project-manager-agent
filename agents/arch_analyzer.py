@@ -149,8 +149,8 @@ class ArchAnalyzerAgent:
             {"role": "user", "content": prompt},
         ]
 
-        response = self.llm.invoke(messages)
-        response_text = response.content if hasattr(response, "content") else str(response)
+        from utils import safe_llm_invoke
+        response_text = safe_llm_invoke(self.llm, messages)
 
         insights = []
         try:
@@ -197,8 +197,8 @@ class ArchAnalyzerAgent:
             {"role": "user", "content": prompt},
         ]
 
-        response = self.llm.invoke(messages)
-        response_text = response.content if hasattr(response, "content") else str(response)
+        from utils import safe_llm_invoke
+        response_text = safe_llm_invoke(self.llm, messages)
 
         recommendations = []
         try:

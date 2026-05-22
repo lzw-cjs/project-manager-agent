@@ -11,6 +11,7 @@ from hello_agents import HelloAgentsLLM
 from state import Blackboard, AnalysisContext
 from models import ExecutionPlan, PlanStep
 from config import AGENT_PROMPTS
+from utils import safe_llm_invoke
 
 
 class CoordinatorAgent:
@@ -85,8 +86,7 @@ class CoordinatorAgent:
             {"role": "user", "content": prompt},
         ]
 
-        response = self.llm.invoke(messages)
-        response_text = response.content if hasattr(response, "content") else str(response)
+        response_text = safe_llm_invoke(self.llm, messages)
 
         # 解析 JSON
         try:
@@ -171,5 +171,4 @@ class CoordinatorAgent:
             {"role": "user", "content": prompt},
         ]
 
-        response = self.llm.invoke(messages)
-        return response.content if hasattr(response, "content") else str(response)
+        return safe_llm_invoke(self.llm, messages)

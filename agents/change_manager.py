@@ -80,11 +80,11 @@ class ChangeManagerAgent:
             {"role": "user", "content": prompt},
         ]
 
-        response = self.llm.invoke(messages)
-        response_text = response.content if hasattr(response, "content") else str(response)
+        from utils import safe_llm_invoke
+        response_text = safe_llm_invoke(self.llm, messages)
 
         try:
-            json_match = re.search(r'\{[\s\S]*\}', response)
+            json_match = re.search(r'\{[\s\S]*\}', response_text)
             if json_match:
                 data = json.loads(json_match.group())
                 from models.change_request import ChangeType
@@ -181,8 +181,8 @@ class ChangeManagerAgent:
             {"role": "user", "content": prompt},
         ]
 
-        response = self.llm.invoke(messages)
-        response_text = response.content if hasattr(response, "content") else str(response)
+        from utils import safe_llm_invoke
+        response_text = safe_llm_invoke(self.llm, messages)
 
         insights = []
         try:
@@ -231,8 +231,8 @@ class ChangeManagerAgent:
             {"role": "user", "content": prompt},
         ]
 
-        response = self.llm.invoke(messages)
-        response_text = response.content if hasattr(response, "content") else str(response)
+        from utils import safe_llm_invoke
+        response_text = safe_llm_invoke(self.llm, messages)
 
         recommendations = []
         try:

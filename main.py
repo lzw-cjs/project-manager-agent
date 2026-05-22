@@ -1,6 +1,7 @@
 """项目管理助手 - 主入口"""
 import os
 import sys
+import logging
 from pathlib import Path
 
 # 添加项目路径
@@ -16,6 +17,9 @@ from agents import (
     CoordinatorAgent, CodeAnalyzerAgent, ArchAnalyzerAgent,
     StabilityAssessorAgent, ChangeManagerAgent
 )
+from utils import save_blackboard, load_blackboard
+
+logging.basicConfig(level=logging.WARNING, format="%(levelname)s: %(message)s")
 
 
 def create_llm() -> HelloAgentsLLM:
@@ -105,9 +109,11 @@ def main():
         print("请检查 .env 文件中的 API 配置")
         return
 
-    # 创建共享状态
+    # 创建共享状态（尝试从缓存恢复）
     blackboard = Blackboard()
     context = AnalysisContext()
+    if load_blackboard(blackboard):
+        print("已恢复上次的项目数据（需重新扫描获取完整数据）")
 
     print("初始化完成！")
     print()
@@ -160,18 +166,24 @@ def main():
                 print("请先扫描项目：scan <路径>")
                 continue
             print("正在进行全面分析...")
-            result = components["coordinator"].run("全面分析项目", blackboard)
-            print("\n" + result)
+            try:
+                result = components["coordinator"].run("全面分析项目", blackboard)
+                print("\n" + result)
+                context.record_agent_output("coordinator", result)
+            except Exception as e:
+                print(f"分析失败: {e}")
             context.record_request("analyze")
-            context.record_agent_output("coordinator", result)
 
         elif cmd == "code":
             if not blackboard.code_metrics:
                 print("请先扫描项目：scan <路径>")
                 continue
             print("正在进行代码质量分析...")
-            result = components["agents"]["code_analyzer"].run("分析代码质量", blackboard)
-            print(f"\n{result}")
+            try:
+                result = components["agents"]["code_analyzer"].run("分析代码质量", blackboard)
+                print(f"\n{result}")
+            except Exception as e:
+                print(f"分析失败: {e}")
             context.record_request("code")
 
         elif cmd == "arch":
@@ -179,8 +191,11 @@ def main():
                 print("请先扫描项目：scan <路径>")
                 continue
             print("正在进行架构分析...")
-            result = components["agents"]["arch_analyzer"].run("评估架构健康度", blackboard)
-            print(f"\n{result}")
+            try:
+                result = components["agents"]["arch_analyzer"].run("评估架构健康度", blackboard)
+                print(f"\n{result}")
+            except Exception as e:
+                print(f"分析失败: {e}")
             context.record_request("arch")
 
         elif cmd == "stability":
@@ -188,8 +203,11 @@ def main():
                 print("请先扫描项目：scan <路径>")
                 continue
             print("正在进行稳定性评估...")
-            result = components["agents"]["stability_assessor"].run("评估系统稳定性", blackboard)
-            print(f"\n{result}")
+            try:
+                result = components["agents"]["stability_assessor"].run("评估系统稳定性", blackboard)
+                print(f"\n{result}")
+            except Exception as e:
+                print(f"分析失败: {e}")
             context.record_request("stability")
 
         elif cmd == "change":
@@ -197,8 +215,11 @@ def main():
                 print("请描述变更内容，例如：change 修改用户认证模块的数据库连接")
                 continue
             print("正在分析变更影响...")
-            result = components["agents"]["change_manager"].run(args, blackboard)
-            print(f"\n{result}")
+            try:
+                result = components["agents"]["change_manager"].run(args, blackboard)
+                print(f"\n{result}")
+            except Exception as e:
+                print(f"分析失败: {e}")
             context.record_request(f"change {args}")
 
         elif cmd == "module":
@@ -238,10 +259,17 @@ def main():
         else:
             # 未知命令，尝试让协调者处理
             print(f"正在处理: {user_input}")
-            result = components["coordinator"].run(user_input, blackboard)
-            print(f"\n{result}")
+            try:
+                result = components["coordinator"].run(user_input, blackboard)
+                print(f"\n{result}")
+                context.record_agent_output("coordinator", result)
+            except Exception as e:
+                print(f"处理失败: {e}")
             context.record_request(user_input)
-            context.record_agent_output("coordinator", result)
+
+    # 退出时保存黑板数据
+    save_blackboard(blackboard)
+    print("数据已保存。")
 
 
 if __name__ == "__main__":

@@ -3,6 +3,7 @@ import os
 import sys
 import json
 import logging
+import threading
 import traceback
 from pathlib import Path
 from dataclasses import asdict
@@ -48,6 +49,38 @@ analysis_service = None
 report_service = None
 coordinator = None
 current_project_path = None
+
+# ── 异步任务状态 ────────────────────────────────────────────────
+task_status = {
+    "running": False,
+    "label": "",
+    "progress": [],
+    "result": None,
+    "error": None,
+}
+task_lock = threading.Lock()
+
+
+def _reset_task():
+    with task_lock:
+        task_status.update(running=False, label="", progress=[], result=None, error=None)
+
+
+def _start_task(label):
+    with task_lock:
+        task_status.update(running=True, label=label, progress=[], result=None, error=None)
+
+
+def _task_add_progress(msg):
+    with task_lock:
+        task_status["progress"].append(msg)
+
+
+def _finish_task(result=None, error=None):
+    with task_lock:
+        task_status["running"] = False
+        task_status["result"] = result
+        task_status["error"] = error
 
 
 def _init_components():
@@ -179,82 +212,142 @@ def api_report_save():
         return jsonify({"error": str(e)}), 500
 
 
+@app.route("/api/task/status")
+def api_task_status():
+    """轮询任务进度"""
+    with task_lock:
+        return jsonify(task_status)
+
+
 @app.route("/api/analyze", methods=["POST"])
 def api_analyze():
-    try:
-        if not blackboard.project_info:
-            return jsonify({"error": "请先扫描项目"}), 400
-        logger.info("Running full analysis...")
-        result = coordinator.run("全面分析项目", blackboard)
-        logger.info(f"Analysis complete: {result[:100]}")
-        return jsonify({"result": result})
-    except Exception as e:
-        logger.error(f"Analyze error: {e}", exc_info=True)
-        return jsonify({"error": str(e)}), 500
+    if not blackboard.project_info:
+        return jsonify({"error": "请先扫描项目"}), 400
+    if task_status["running"]:
+        return jsonify({"error": "有任务正在执行，请等待完成"}), 409
+
+    def _run():
+        _start_task("全面分析")
+        try:
+            _task_add_progress("正在制定分析计划...")
+            result = coordinator.run("全面分析项目", blackboard)
+            _task_add_progress("分析完成")
+            _finish_task(result=result)
+        except Exception as e:
+            logger.error(f"Analyze error: {e}", exc_info=True)
+            _finish_task(error=str(e))
+
+    threading.Thread(target=_run, daemon=True).start()
+    return jsonify({"status": "started"})
 
 
 @app.route("/api/analyze/code", methods=["POST"])
 def api_analyze_code():
-    try:
-        if not blackboard.project_info:
-            return jsonify({"error": "请先扫描项目"}), 400
-        agent = coordinator.agents.get("code_analyzer")
-        if not agent:
-            return jsonify({"error": "代码分析 Agent 未注册"}), 500
-        result = agent.run("分析代码质量", blackboard)
-        return jsonify({"result": result})
-    except Exception as e:
-        logger.error(f"Code analysis error: {e}", exc_info=True)
-        return jsonify({"error": str(e)}), 500
+    if not blackboard.project_info:
+        return jsonify({"error": "请先扫描项目"}), 400
+    if task_status["running"]:
+        return jsonify({"error": "有任务正在执行，请等待完成"}), 409
+
+    def _run():
+        _start_task("代码质量分析")
+        try:
+            _task_add_progress("正在分析代码质量...")
+            agent = coordinator.agents.get("code_analyzer")
+            if not agent:
+                _finish_task(error="代码分析 Agent 未注册")
+                return
+            result = agent.run("分析代码质量", blackboard)
+            _task_add_progress("分析完成")
+            _finish_task(result=result)
+        except Exception as e:
+            logger.error(f"Code analysis error: {e}", exc_info=True)
+            _finish_task(error=str(e))
+
+    threading.Thread(target=_run, daemon=True).start()
+    return jsonify({"status": "started"})
 
 
 @app.route("/api/analyze/arch", methods=["POST"])
 def api_analyze_arch():
-    try:
-        if not blackboard.project_info:
-            return jsonify({"error": "请先扫描项目"}), 400
-        agent = coordinator.agents.get("arch_analyzer")
-        if not agent:
-            return jsonify({"error": "架构分析 Agent 未注册"}), 500
-        result = agent.run("评估架构健康度", blackboard)
-        return jsonify({"result": result})
-    except Exception as e:
-        logger.error(f"Arch analysis error: {e}", exc_info=True)
-        return jsonify({"error": str(e)}), 500
+    if not blackboard.project_info:
+        return jsonify({"error": "请先扫描项目"}), 400
+    if task_status["running"]:
+        return jsonify({"error": "有任务正在执行，请等待完成"}), 409
+
+    def _run():
+        _start_task("架构分析")
+        try:
+            _task_add_progress("正在评估架构健康度...")
+            agent = coordinator.agents.get("arch_analyzer")
+            if not agent:
+                _finish_task(error="架构分析 Agent 未注册")
+                return
+            result = agent.run("评估架构健康度", blackboard)
+            _task_add_progress("分析完成")
+            _finish_task(result=result)
+        except Exception as e:
+            logger.error(f"Arch analysis error: {e}", exc_info=True)
+            _finish_task(error=str(e))
+
+    threading.Thread(target=_run, daemon=True).start()
+    return jsonify({"status": "started"})
 
 
 @app.route("/api/analyze/stability", methods=["POST"])
 def api_analyze_stability():
-    try:
-        if not blackboard.project_info:
-            return jsonify({"error": "请先扫描项目"}), 400
-        agent = coordinator.agents.get("stability_assessor")
-        if not agent:
-            return jsonify({"error": "稳定性评估 Agent 未注册"}), 500
-        result = agent.run("评估系统稳定性", blackboard)
-        return jsonify({"result": result})
-    except Exception as e:
-        logger.error(f"Stability analysis error: {e}", exc_info=True)
-        return jsonify({"error": str(e)}), 500
+    if not blackboard.project_info:
+        return jsonify({"error": "请先扫描项目"}), 400
+    if task_status["running"]:
+        return jsonify({"error": "有任务正在执行，请等待完成"}), 409
+
+    def _run():
+        _start_task("稳定性评估")
+        try:
+            _task_add_progress("正在评估系统稳定性...")
+            agent = coordinator.agents.get("stability_assessor")
+            if not agent:
+                _finish_task(error="稳定性评估 Agent 未注册")
+                return
+            result = agent.run("评估系统稳定性", blackboard)
+            _task_add_progress("评估完成")
+            _finish_task(result=result)
+        except Exception as e:
+            logger.error(f"Stability analysis error: {e}", exc_info=True)
+            _finish_task(error=str(e))
+
+    threading.Thread(target=_run, daemon=True).start()
+    return jsonify({"status": "started"})
 
 
 @app.route("/api/analyze/change", methods=["POST"])
 def api_analyze_change():
-    try:
-        if not blackboard.project_info:
-            return jsonify({"error": "请先扫描项目"}), 400
-        data = request.get_json(force=True)
-        desc = data.get("description", "").strip()
-        if not desc:
-            return jsonify({"error": "请提供变更描述"}), 400
-        agent = coordinator.agents.get("change_manager")
-        if not agent:
-            return jsonify({"error": "变更管理 Agent 未注册"}), 500
-        result = agent.run(desc, blackboard)
-        return jsonify({"result": result})
-    except Exception as e:
-        logger.error(f"Change analysis error: {e}", exc_info=True)
-        return jsonify({"error": str(e)}), 500
+    if not blackboard.project_info:
+        return jsonify({"error": "请先扫描项目"}), 400
+    if task_status["running"]:
+        return jsonify({"error": "有任务正在执行，请等待完成"}), 409
+
+    data = request.get_json(force=True)
+    desc = data.get("description", "").strip()
+    if not desc:
+        return jsonify({"error": "请提供变更描述"}), 400
+
+    def _run():
+        _start_task("变更影响分析")
+        try:
+            _task_add_progress("正在分析变更影响...")
+            agent = coordinator.agents.get("change_manager")
+            if not agent:
+                _finish_task(error="变更管理 Agent 未注册")
+                return
+            result = agent.run(desc, blackboard)
+            _task_add_progress("分析完成")
+            _finish_task(result=result)
+        except Exception as e:
+            logger.error(f"Change analysis error: {e}", exc_info=True)
+            _finish_task(error=str(e))
+
+    threading.Thread(target=_run, daemon=True).start()
+    return jsonify({"status": "started"})
 
 
 @app.route("/api/blackboard")
@@ -328,4 +421,4 @@ if __name__ == "__main__":
     _init_components()
     logger.info("初始化完成！")
     logger.info("Dashboard: http://127.0.0.1:5000")
-    app.run(host="127.0.0.1", port=5000, debug=False)
+    app.run(host="127.0.0.1", port=5000, debug=False, threaded=True)

@@ -174,35 +174,60 @@
 
     <!-- ── Agent 操作栏 ── -->
     <section class="agent-bar" data-delay="7">
-      <button class="agent-btn" id="btnAnalyze" title="全面分析">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-        全面分析
-      </button>
-      <button class="agent-btn" id="btnCode" title="代码分析">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-        代码质量
-      </button>
-      <button class="agent-btn" id="btnArch" title="架构分析">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-        架构评估
-      </button>
-      <button class="agent-btn" id="btnStability" title="稳定性">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        稳定性
-      </button>
-      <div class="agent-divider"></div>
-      <div class="change-input">
-        <input type="text" id="changeInput" placeholder="输入变更描述..." spellcheck="false">
-        <button class="agent-btn accent" id="btnChange" title="变更分析">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
-          变更分析
-        </button>
+
+      <!-- 本地功能（扫描即可用，无需 API） -->
+      <div class="agent-group local-group">
+        <span class="group-label">本地功能</span>
+        <div class="group-buttons">
+          <button class="agent-btn" id="btnReport" title="基于扫描数据生成 Markdown 报告">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            生成报告
+          </button>
+        </div>
       </div>
-      <button class="agent-btn" id="btnReport" title="生成报告">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-        生成报告
-      </button>
+
+      <!-- AI 洞察（扫描数据已就绪，用 LLM 生成文字建议，需要 API Key） -->
+      <div class="agent-group ai-group">
+        <span class="group-label">AI 洞察与建议</span>
+        <div class="group-buttons">
+          <button class="agent-btn ai-btn" id="btnAnalyze" title="用 LLM 汇总所有分析，生成文字建议" disabled>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            全面洞察
+          </button>
+          <button class="agent-btn ai-btn" id="btnCode" title="用 LLM 解读代码质量数据，给出改进建议" disabled>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            代码建议
+          </button>
+          <button class="agent-btn ai-btn" id="btnArch" title="用 LLM 解读架构数据，给出优化建议" disabled>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            架构建议
+          </button>
+          <button class="agent-btn ai-btn" id="btnStability" title="用 LLM 解读稳定性数据，给出风险建议" disabled>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            风险建议
+          </button>
+          <div class="agent-divider"></div>
+          <div class="change-input">
+            <input type="text" id="changeInput" placeholder="描述变更内容，AI 评估影响..." spellcheck="false" disabled>
+            <button class="agent-btn accent ai-btn" id="btnChange" title="用 LLM 评估变更的影响范围和风险" disabled>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+              变更评估
+            </button>
+          </div>
+        </div>
+      </div>
     </section>
+
+    <!-- ── 任务进度条 ── -->
+    <div class="task-progress" id="taskProgress">
+      <div class="progress-header">
+        <span class="progress-label" id="progressLabel">正在分析...</span>
+        <span class="progress-steps" id="progressSteps"></span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
 
     <!-- ── AI 输出面板 ── -->
     <section class="ai-panel" data-delay="8">

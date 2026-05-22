@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "project-manager": {
+      "command": "python",
+      "args": [
+        "c:/Users/李打爷的电脑/Desktop/02-学习资料/python基础学习/课程PPT和代码/project-manager-agent/mcp_server.py"
+      ]
+    }
+  }
+}

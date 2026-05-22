@@ -23,6 +23,10 @@ const statusLabel  = $('#statusLabel');
 const loading      = $('#loadingOverlay');
 const loadingText  = $('#loadingText');
 const aiOutput     = $('#aiOutput');
+const taskProgress = $('#taskProgress');
+const progressLabel = $('#progressLabel');
+const progressSteps = $('#progressSteps');
+const progressFill  = $('#progressFill');
 
 // ════════════════════════════════════════════════════════════
 //  API 调用
@@ -36,6 +40,71 @@ async function apiFetch(path, opts = {}) {
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
   return data;
+}
+
+// ════════════════════════════════════════════════════════════
+//  按钮状态管理
+// ════════════════════════════════════════════════════════════
+
+function setAIButtonsEnabled(enabled) {
+  document.querySelectorAll('.ai-btn').forEach(btn => {
+    btn.disabled = !enabled;
+  });
+  const changeInput = $('#changeInput');
+  if (changeInput) changeInput.disabled = !enabled;
+}
+
+function setAIButtonsRunning(running) {
+  document.querySelectorAll('.ai-btn').forEach(btn => {
+    btn.disabled = running;
+  });
+  const changeInput = $('#changeInput');
+  if (changeInput) changeInput.disabled = running;
+}
+
+// ════════════════════════════════════════════════════════════
+//  进度条
+// ════════════════════════════════════════════════════════════
+
+function showProgress(label) {
+  progressLabel.textContent = label;
+  progressSteps.textContent = '';
+  progressFill.style.width = '0%';
+  taskProgress.classList.add('active');
+}
+
+function updateProgress(steps) {
+  if (steps.length > 0) {
+    progressSteps.textContent = steps[steps.length - 1];
+    progressFill.style.width = Math.min(90, steps.length * 30) + '%';
+  }
+}
+
+function hideProgress() {
+  progressFill.style.width = '100%';
+  setTimeout(() => {
+    taskProgress.classList.remove('active');
+  }, 500);
+}
+
+// ════════════════════════════════════════════════════════════
+//  任务轮询
+// ════════════════════════════════════════════════════════════
+
+async function pollTaskStatus() {
+  while (true) {
+    await new Promise(r => setTimeout(r, 1000));
+    try {
+      const status = await apiFetch('/api/task/status');
+      updateProgress(status.progress || []);
+      if (!status.running) {
+        if (status.error) throw new Error(status.error);
+        return status.result;
+      }
+    } catch (e) {
+      if (e.message && !e.message.includes('fetch')) throw e;
+    }
+  }
 }
 
 // ════════════════════════════════════════════════════════════
@@ -67,6 +136,9 @@ async function scanProject(path) {
 
     setStatus('online', summary.project || '已连接');
     appendAI('项目扫描完成', `项目 "${summary.project}" 扫描完成。\n文件: ${summary.files}  行数: ${summary.lines}  模块: ${summary.modules}\n稳定性评分: ${summary.stability_score?.toFixed(1) || '--'}  风险等级: ${summary.risk_level || '--'}`);
+
+    // 启用 AI 分析按钮
+    setAIButtonsEnabled(true);
   } catch (e) {
     setStatus('offline', '扫描失败');
     appendAI('扫描失败', e.message, true);
@@ -76,15 +148,19 @@ async function scanProject(path) {
 }
 
 // ════════════════════════════════════════════════════════════
-//  Agent 分析
+//  Agent 分析（非阻塞）
 // ════════════════════════════════════════════════════════════
 
 async function runAgent(endpoint, label) {
-  showLoading(`正在执行 ${label}...`);
+  setAIButtonsRunning(true);
+  showProgress(label);
   try {
-    const data = await apiFetch(endpoint, { method: 'POST' });
-    appendAI(label, data.result);
-
+    // 启动后台任务
+    await apiFetch(endpoint, { method: 'POST' });
+    // 轮询等待完成
+    const result = await pollTaskStatus();
+    // 显示结果
+    appendAI(label, result || '分析完成');
     // 刷新黑板数据
     const bb = await apiFetch('/api/blackboard');
     updateCharts(bb);
@@ -95,23 +171,27 @@ async function runAgent(endpoint, label) {
   } catch (e) {
     appendAI(label + ' 失败', e.message, true);
   } finally {
-    hideLoading();
+    hideProgress();
+    setAIButtonsRunning(false);
   }
 }
 
 async function runChangeAnalysis(desc) {
   if (!desc) return;
-  showLoading('正在分析变更影响...');
+  setAIButtonsRunning(true);
+  showProgress('变更影响分析');
   try {
-    const data = await apiFetch('/api/analyze/change', {
+    await apiFetch('/api/analyze/change', {
       method: 'POST',
       body: JSON.stringify({ description: desc }),
     });
-    appendAI('变更影响分析', data.result);
+    const result = await pollTaskStatus();
+    appendAI('变更影响分析', result || '分析完成');
   } catch (e) {
     appendAI('变更分析失败', e.message, true);
   } finally {
-    hideLoading();
+    hideProgress();
+    setAIButtonsRunning(false);
   }
 }
 
@@ -395,10 +475,10 @@ scanInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') scanProject(scanInput.value.trim());
 });
 
-$('#btnAnalyze').addEventListener('click', () => runAgent('/api/analyze', '全面分析'));
-$('#btnCode').addEventListener('click', () => runAgent('/api/analyze/code', '代码质量分析'));
-$('#btnArch').addEventListener('click', () => runAgent('/api/analyze/arch', '架构分析'));
-$('#btnStability').addEventListener('click', () => runAgent('/api/analyze/stability', '稳定性评估'));
+$('#btnAnalyze').addEventListener('click', () => runAgent('/api/analyze', '全面洞察'));
+$('#btnCode').addEventListener('click', () => runAgent('/api/analyze/code', '代码建议'));
+$('#btnArch').addEventListener('click', () => runAgent('/api/analyze/arch', '架构建议'));
+$('#btnStability').addEventListener('click', () => runAgent('/api/analyze/stability', '风险建议'));
 $('#btnChange').addEventListener('click', () => runChangeAnalysis($('#changeInput').value.trim()));
 $('#changeInput').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') runChangeAnalysis($('#changeInput').value.trim());
@@ -418,6 +498,7 @@ $('#btnClear').addEventListener('click', () => {
     if (status.has_project && status.current_path) {
       scanInput.value = status.current_path;
       setStatus('online', status.project_name || '已连接');
+      setAIButtonsEnabled(true);
       // 加载已有数据
       const bb = await apiFetch('/api/blackboard');
       updateCharts(bb);

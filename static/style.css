@@ -531,6 +531,92 @@ body {
 }
 .change-input input::placeholder { color: var(--text-500); }
 
+/* ── Agent 分组 ── */
+.agent-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--bg-500);
+}
+.group-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-500);
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  letter-spacing: 1px;
+}
+.group-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.local-group {
+  border-color: rgba(34, 197, 94, 0.3);
+  background: rgba(34, 197, 94, 0.03);
+}
+.local-group .group-label {
+  color: #4ade80;
+}
+.ai-group {
+  border-color: rgba(6, 182, 212, 0.3);
+  background: rgba(6, 182, 212, 0.03);
+}
+.ai-group .group-label {
+  color: #22d3ee;
+}
+
+/* ── 任务进度条 ── */
+.task-progress {
+  display: none;
+  padding: 12px 20px;
+  background: var(--bg-800);
+  border: 1px solid rgba(6, 182, 212, 0.3);
+  border-radius: var(--radius-sm);
+}
+.task-progress.active {
+  display: block;
+}
+.progress-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.progress-label {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--cyan-400);
+  font-weight: 500;
+}
+.progress-steps {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-500);
+}
+.progress-bar {
+  height: 4px;
+  background: var(--bg-600);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--cyan-500), var(--cyan-400));
+  border-radius: 2px;
+  transition: width 0.5s ease;
+  animation: progress-pulse 2s ease-in-out infinite;
+}
+@keyframes progress-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
 /* ═══ AI OUTPUT ═══ */
 .ai-panel {
   background: var(--bg-800);

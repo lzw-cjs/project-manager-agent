@@ -29,6 +29,9 @@ class ReportService:
             "",
         ]
 
+        # 快速摘要
+        parts.append(self._section_summary(blackboard))
+
         # 项目概览
         parts.append(self._section_project_overview(blackboard))
 
@@ -52,6 +55,55 @@ class ReportService:
             parts.append(self._section_recommendations(blackboard))
 
         return "\n".join(parts)
+
+    def _section_summary(self, blackboard: Blackboard) -> str:
+        """快速摘要 — 通俗易懂的项目健康概述"""
+        lines = ["## 快速摘要", ""]
+
+        good_news = []
+        warnings = []
+
+        if blackboard.stability_score:
+            s = blackboard.stability_score
+            if s.overall_score >= 80:
+                good_news.append(f"项目整体健康度良好（{s.overall_score:.0f}分/100分）")
+            elif s.overall_score >= 60:
+                warnings.append(f"项目健康度中等（{s.overall_score:.0f}分/100分），有些地方需要改进")
+            else:
+                warnings.append(f"项目健康度偏低（{s.overall_score:.0f}分/100分），建议优先处理下面的问题")
+
+        if blackboard.code_metrics:
+            m = blackboard.code_metrics
+            critical_count = sum(1 for i in m.issues if i.severity.value == "critical")
+            if critical_count == 0:
+                good_news.append("没有发现严重代码问题")
+            else:
+                warnings.append(f"有 {critical_count} 个严重代码问题需要处理")
+            if m.avg_complexity <= 10:
+                good_news.append("代码复杂度控制得不错，容易理解和维护")
+            elif m.avg_complexity > 20:
+                warnings.append("部分代码过于复杂，建议拆分简化")
+
+        if blackboard.dependency_graph:
+            d = blackboard.dependency_graph
+            if len(d.circular_deps) == 0:
+                good_news.append("模块之间没有循环依赖")
+            else:
+                warnings.append(f"有 {len(d.circular_deps)} 个循环依赖，会导致代码难以修改和测试")
+
+        if not good_news:
+            good_news.append("暂无扫描数据，请先扫描项目")
+
+        lines.append("**好消息：**")
+        for g in good_news:
+            lines.append(f"  - {g}")
+        if warnings:
+            lines.append("")
+            lines.append("**需要注意：**")
+            for w in warnings:
+                lines.append(f"  - {w}")
+        lines.append("")
+        return "\n".join(lines)
 
     def _section_project_overview(self, blackboard: Blackboard) -> str:
         """项目概览部分"""
@@ -80,17 +132,28 @@ class ReportService:
     def _section_code_quality(self, blackboard: Blackboard) -> str:
         """代码质量部分"""
         m = blackboard.code_metrics
+
+        def _complexity_hint(val):
+            if val <= 10: return "良好，容易理解和维护"
+            if val <= 20: return "偏高，建议适当简化"
+            return "过高，建议拆分重构"
+
+        def _duplication_hint(val):
+            if val <= 0.05: return "良好，重复很少"
+            if val <= 0.10: return "可以接受，但有改进空间"
+            return "偏高，重复代码改一处容易漏另一处，建议提取公共函数"
+
         lines = [
             "## 代码质量分析",
             "",
-            f"| 指标 | 值 |",
-            f"|------|-----|",
-            f"| 函数总数 | {m.total_functions} |",
-            f"| 类总数 | {m.total_classes} |",
-            f"| 平均复杂度 | {m.avg_complexity:.1f} |",
-            f"| 最大复杂度 | {m.max_complexity} |",
-            f"| 代码重复率 | {m.duplication_rate:.1%} |",
-            f"| 问题数量 | {len(m.issues)} |",
+            f"| 指标 | 值 | 说明 |",
+            f"|------|-----|------|",
+            f"| 函数总数 | {m.total_functions} | 项目中的函数数量 |",
+            f"| 类总数 | {m.total_classes} | 项目中的类数量 |",
+            f"| 平均复杂度 | {m.avg_complexity:.1f} | {_complexity_hint(m.avg_complexity)}（建议 ≤10） |",
+            f"| 最大复杂度 | {m.max_complexity} | 单个函数的最高复杂度，越高越难读懂 |",
+            f"| 代码重复率 | {m.duplication_rate:.1%} | {_duplication_hint(m.duplication_rate)} |",
+            f"| 问题数量 | {len(m.issues)} | 工具检测到的代码问题 |",
             "",
         ]
 
@@ -98,9 +161,9 @@ class ReportService:
         if m.complexity_distribution:
             lines.extend([
                 "### 复杂度分布",
-                f"- 良好 (≤10): {m.complexity_distribution.get('good', 0)} 个函数",
-                f"- 警告 (11-20): {m.complexity_distribution.get('warning', 0)} 个函数",
-                f"- 严重 (>20): {m.complexity_distribution.get('critical', 0)} 个函数",
+                f"- 简单 (≤10): {m.complexity_distribution.get('good', 0)} 个函数 — 容易读懂和修改",
+                f"- 中等 (11-20): {m.complexity_distribution.get('warning', 0)} 个函数 — 还行，但可以更简洁",
+                f"- 复杂 (>20): {m.complexity_distribution.get('critical', 0)} 个函数 — 建议拆分成小函数",
                 "",
             ])
 
@@ -108,7 +171,7 @@ class ReportService:
         critical_issues = [i for i in m.issues if i.severity.value == "critical"]
         if critical_issues:
             lines.extend([
-                "### 严重问题",
+                "### 需要优先处理的问题",
                 "",
             ])
             for issue in critical_issues[:10]:
@@ -120,32 +183,61 @@ class ReportService:
     def _section_architecture(self, blackboard: Blackboard) -> str:
         """架构分析部分"""
         a = blackboard.arch_assessment
+
+        def _coupling_hint(val):
+            if val <= 20: return "低 — 模块之间比较独立，改一个地方不太会影响其他地方"
+            if val <= 50: return "中等 — 模块间有一定关联，修改时需要注意影响范围"
+            return "高 — 模块之间关联紧密，改一个地方可能引发连锁问题"
+
+        def _cohesion_hint(val):
+            if val >= 80: return "高 — 每个模块各司其职，职责清晰"
+            if val >= 50: return "中等 — 部分模块职责不够单一，可以进一步整理"
+            return "低 — 模块里混杂了太多不相关的功能，建议拆分"
+
+        def _debt_hint(val):
+            if val <= 20: return "低 — 架构比较健康"
+            if val <= 50: return "中等 — 有一些技术债务，可以逐步偿还"
+            return "高 — 技术债务较多，建议优先重构"
+
         lines = [
             "## 架构分析",
             "",
-            f"| 指标 | 值 | 评级 |",
-            f"|------|-----|------|",
-            f"| 耦合度 | {a.coupling_score:.1f} | {'高' if a.coupling_score > 50 else '中' if a.coupling_score > 20 else '低'} |",
-            f"| 内聚度 | {a.cohesion_score:.1f} | {'低' if a.cohesion_score < 50 else '中' if a.cohesion_score < 80 else '高'} |",
-            f"| 分层违规 | {len(a.layer_violations)} | {'严重' if len(a.layer_violations) > 5 else '存在' if a.layer_violations else '无'} |",
-            f"| 架构债务指数 | {a.arch_debt_index:.1f} | {'高' if a.arch_debt_index > 50 else '中' if a.arch_debt_index > 20 else '低'} |",
+            "**什么是架构？** 架构就是模块之间的组织方式。好的架构让代码容易修改和扩展，差的架构改一处牵一发动全身。",
+            "",
+            f"| 指标 | 值 | 通俗解释 |",
+            f"|------|-----|----------|",
+            f"| 耦合度 | {a.coupling_score:.1f} | {_coupling_hint(a.coupling_score)} |",
+            f"| 内聚度 | {a.cohesion_score:.1f} | {_cohesion_hint(a.cohesion_score)} |",
+            f"| 分层违规 | {len(a.layer_violations)} | {'无' if not a.layer_violations else f'{len(a.layer_violations)} 个 — 低层模块不该依赖高层模块'} |",
+            f"| 技术债务 | {a.arch_debt_index:.1f} | {_debt_hint(a.arch_debt_index)} |",
             "",
         ]
 
-        # 反模式
+        # 反模式 → 架构问题
         if a.anti_patterns:
             lines.extend([
-                "### 反模式",
+                "### 发现的架构问题",
                 "",
             ])
+            pattern_hints = {
+                "god_module": "某个模块承担了太多职责，像一个\"万能模块\" — 建议拆分成多个小模块",
+                "high_fan_out": "某个模块依赖太多其他模块 — 建议减少依赖，用接口隔离",
+                "circular_dependency": "模块之间互相引用，形成死循环 — 建议提取公共部分到新模块",
+                "isolated_module": "某个模块和其他模块没有关联 — 可能是废弃代码，也可能是需要集成的独立功能",
+            }
             for pattern in a.anti_patterns:
-                lines.append(f"- {pattern}")
+                hint = ""
+                for key, desc in pattern_hints.items():
+                    if key in pattern.lower():
+                        hint = f"（{desc}）"
+                        break
+                lines.append(f"- {pattern}{hint}")
             lines.append("")
 
         # 分层违规详情
         if a.layer_violations:
             lines.extend([
-                "### 分层违规",
+                "### 分层违规详情",
                 "",
             ])
             for v in a.layer_violations[:10]:
@@ -157,11 +249,24 @@ class ReportService:
     def _section_stability(self, blackboard: Blackboard) -> str:
         """稳定性评估部分"""
         s = blackboard.stability_score
+
+        risk_hints = {
+            "low": "低 — 项目状态良好，可以放心开发新功能",
+            "medium": "中等 — 有一些风险，建议在开发新功能的同时逐步改进",
+            "high": "较高 — 建议优先处理下面的问题，再进行新功能开发",
+            "critical": "高 — 项目有较大风险，建议立即安排重构",
+        }
+        dim_names = {
+            "code_quality": "代码质量",
+            "architecture": "架构健康度",
+            "functionality": "功能稳定性",
+        }
+
         lines = [
             "## 稳定性评估",
             "",
-            f"**综合评分: {s.overall_score:.1f}/100**",
-            f"**风险等级: {s.risk_level.upper()}**",
+            f"**综合评分: {s.overall_score:.0f} 分 / 100 分**",
+            f"**风险等级: {risk_hints.get(s.risk_level, s.risk_level)}**",
             "",
             "### 各维度得分",
             "",
@@ -169,19 +274,20 @@ class ReportService:
 
         for dim, score in s.dimensions.items():
             filled = int(score / 10)
-            bar = "#" * filled + "-" * (10 - filled)
-            lines.append(f"- {dim}: [{bar}] {score:.1f}")
+            bar = "★" * filled + "☆" * (10 - filled)
+            dim_display = dim_names.get(dim, dim)
+            lines.append(f"- {dim_display}: {bar} {score:.0f}分")
 
         lines.append("")
 
         # 风险因素
         if s.risk_factors:
             lines.extend([
-                "### 风险因素",
+                "### 需要关注的风险",
                 "",
             ])
             for factor in s.risk_factors:
-                lines.append(f"- [!] {factor}")
+                lines.append(f"- {factor}")
             lines.append("")
 
         return "\n".join(lines)

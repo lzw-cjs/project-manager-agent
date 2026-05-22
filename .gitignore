@@ -19,6 +19,12 @@ env/
 *.swp
 *.swo
 
+# Claude Code
+.claude/
+
+# Office temp files
+~$*.pptx
+
 # Environment Variables
 .env
 

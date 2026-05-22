@@ -25,6 +25,9 @@ env/
 # Reports (generated)
 reports/*.md
 
+# RAG database (generated)
+rag_data/
+
 # OS
 .DS_Store
 Thumbs.db

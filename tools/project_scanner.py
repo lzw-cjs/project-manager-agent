@@ -90,7 +90,7 @@ class ProjectScanner:
                 file_path = Path(root) / file
                 try:
                     lines = sum(1 for _ in open(file_path, encoding="utf-8", errors="ignore"))
-                except:
+                except (OSError, UnicodeDecodeError):
                     lines = 0
 
                 info.all_files.append(FileInfo(
